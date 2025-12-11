@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Demo Usuarios</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+        }
+        input, button {
+            padding: 6px;
+            margin: 5px;
+        }
+        .error {
+            color: red;
+            margin-top: 5px;
+        }
+        .success {
+            color: green;
+            margin-top: 5px;
+        }
+        .user-card {
+            border: 1px solid #aaa;
+            padding: 10px;
+            margin-top: 10px;
+            width: 260px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Gestión de Usuarios (Demo)</h1>
+
+<hr>
+
+<h2>Crear Usuario</h2>
+<input id="name" type="text" placeholder="Nombre">
+<br>
+<input id="email" type="text" placeholder="Correo">
+<br>
+<button onclick="createUser()">Crear</button>
+<p id="create-msg"></p>
+
+<hr>
+
+<h2>Buscar Usuario por ID</h2>
+<input id="userId" type="number" placeholder="ID">
+<button onclick="getUser()">Buscar</button>
+<div id="user-result"></div>
+
+<hr>
+
+<h2>Eliminar Usuario</h2>
+<input id="deleteId" type="number" placeholder="ID a eliminar">
+<button onclick="deleteUser()">Eliminar</button>
+<p id="delete-msg"></p>
+
+<hr>
+
+<h2>Listar Usuarios</h2>
+<button onclick="loadUsers()">Cargar Lista</button>
+<div id="user-list"></div>
+
+<script>
+    async function createUser() {
+        const name = document.getElementById("name").value;
+        const email = document.getElementById("email").value;
+        const msg = document.getElementById("create-msg");
+
+        msg.innerHTML = "";
+
+        const response = await fetch("/users", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, email })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            msg.innerHTML = "<span class='error'>Error: "
+                + JSON.stringify(data.errors) + "</span>";
+        } else {
+            msg.innerHTML = "<span class='success'>Usuario creado con ID " + data.id + "</span>";
+        }
+    }
+
+    async function getUser() {
+        const id = document.getElementById("userId").value;
+        const container = document.getElementById("user-result");
+        container.innerHTML = "";
+
+        if(!id) return;
+
+        const response = await fetch("/users/" + id);
+
+        if (!response.ok) {
+            container.innerHTML = "<p class='error'>Usuario no encontrado</p>";
+            return;
+        }
+
+        const user = await response.json();
+
+        container.innerHTML = `
+        <div class="user-card">
+            <b>ID:</b> ${user.id}<br>
+            <b>Nombre:</b> ${user.name}<br>
+            <b>Email:</b> ${user.email}
+        </div>
+    `;
+    }
+
+    async function deleteUser() {
+        const id = document.getElementById("deleteId").value;
+        const msg = document.getElementById("delete-msg");
+
+        msg.innerHTML = "";
+
+        if (!id) {
+            msg.innerHTML = "<span class='error'>Por favor ingresa un ID</span>";
+            return;
+        }
+
+        try {
+            const response = await fetch("/users/" + id, {
+                method: "DELETE"
+            });
+
+            if (response.ok) {
+                msg.innerHTML = "<span class='success'>Usuario eliminado correctamente.</span>";
+                // Opcional: Si quieres refrescar la lista de abajo automáticamente:
+                // loadUsers();
+            } else {
+                msg.innerHTML = "<span class='error'>No se pudo eliminar (¿El ID existe?)</span>";
+            }
+        } catch (error) {
+            msg.innerHTML = "<span class='error'>Error de conexión</span>";
+        }
+    }
+
+    async function loadUsers() {
+        const container = document.getElementById("user-list");
+        container.innerHTML = "Cargando...";
+
+        const response = await fetch("/users");
+
+        container.innerHTML = "";
+
+        if (!response.ok) {
+            container.innerHTML = "<p class='error'>Error al cargar usuarios</p>";
+            return;
+        }
+
+        const users = await response.json();
+
+        if (users.length === 0) {
+            container.innerHTML = "<p>No hay usuarios registrados.</p>";
+            return;
+        }
+
+        users.forEach(user => {
+            container.innerHTML += `
+            <div class="user-card">
+                <b>ID:</b> ${user.id}<br>
+                <b>Nombre:</b> ${user.name}<br>
+                <b>Email:</b> ${user.email}
+            </div>
+        `;
+        });
+    }
+</script>
+
+</body>
+</html>
